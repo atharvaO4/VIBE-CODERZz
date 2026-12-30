@@ -22,6 +22,8 @@ exports.sendRequest = async (req, res) => {
     const request = await MentorRequest.create({ student: req.user.id, senior: seniorId, message });
     res.status(201).json({ success: true, request });
   } catch (err) {
+    // Unique index hit (e.g. double-click sending two requests at once)
+    if (err.code === 11000) return res.status(400).json({ success: false, message: 'Request already sent.' });
     res.status(500).json({ success: false, message: err.message });
   }
 };

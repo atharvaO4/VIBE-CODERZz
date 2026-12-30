@@ -23,4 +23,7 @@ const MessageSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+// Fast lookup of a conversation between two users, oldest first
+MessageSchema.index({ from: 1, to: 1, createdAt: 1 });
+
 mongoose.model('Message', MessageSchema);

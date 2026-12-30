@@ -2,6 +2,7 @@ services:
   - type: web
     name: clarix-backend
     runtime: node
+    plan: free
     rootDir: clarix/backend
     buildCommand: npm install
     startCommand: npm start

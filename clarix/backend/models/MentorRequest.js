@@ -10,4 +10,8 @@ const MentorRequestSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 
+// One request per student–senior pair; also speeds up incoming-request lookups
+MentorRequestSchema.index({ student: 1, senior: 1 }, { unique: true });
+MentorRequestSchema.index({ senior: 1, createdAt: -1 });
+
 module.exports = mongoose.model('MentorRequest', MentorRequestSchema);
