@@ -13,7 +13,17 @@ connectDB();
 const app = express();
 
 // ── Middleware ──────────────────────────
-app.use(cors({ origin: 'http://localhost:3000', credentials: true }));
+// CLIENT_URL can be a comma-separated list, e.g. "https://vibe-coder-zz.vercel.app,http://localhost:3000"
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:3000')
+  .split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
+app.use(cors({
+  origin: (origin, cb) => {
+    // allow non-browser requests (curl, health checks) and listed origins
+    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    return cb(new Error(`CORS: ${origin} not allowed`));
+  },
+  credentials: true,
+}));
 app.use(express.json());
 
 // ── Routes ──────────────────────────────
