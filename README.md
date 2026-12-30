@@ -1,8 +1,6 @@
 # CLARIX
 
-**A career roadmap and mentorship platform that connects college students with seniors working in the field they want to get into.**
-
-Students get a structured weekly / monthly / semester roadmap toward their career goal and can request a senior as their mentor. Seniors accept or reject requests and guide their mentees through in-app messaging. Admins post workshops, hackathons and other events for everyone.
+**A verified builder network for your college.** Students and passouts sign in with their college Google account, showcase the projects and startups they're building, post open roles, apply to join each other's teams, find mentors and message each other, all inside their own college's community.
 
 🔗 **Live app:** https://vibe-coder-zz.vercel.app
 🎥 **Demo video:** [Watch on Google Drive](https://drive.google.com/file/d/1r0kwwGRV1lpaEvdpyN8bEK70a_ZkOt2q/view?usp=sharing)
@@ -11,24 +9,13 @@ Students get a structured weekly / monthly / semester roadmap toward their caree
 
 ## Features
 
-**For students**
-- 🗺️ **Career roadmap**: weekly, monthly and semester tasks built around your career goal, with progress tracking
-- 🤝 **Find a mentor**: browse available seniors by company and domain and send a mentorship request
-- 💬 **Messaging**: chat one-on-one with mentors
-- 📅 **Events**: see upcoming workshops, hackathons, masterclasses and bootcamps
-
-**For seniors / mentors**
-- 📥 Review incoming mentorship requests and **accept or reject** them
-- 💬 Message mentees directly
-- 🔁 Toggle your availability and switch between student and senior roles from your profile
-
-**For admins**
-- 📢 Create and delete events
-- 👥 View all users on the platform
-
-**Accounts**
-- Sign in with **Google** or with **email and password**
-- JWT-based sessions with role-based access (student, senior, admin)
+- ✅ **College-verified sign-in**: only Google Workspace accounts (e.g. `name@college.edu.in`) can join. The email domain decides your college, and you only ever see people, projects and events from your own college.
+- 🚀 **Projects & startups**: post what you're building with its stage, tech stack and links.
+- 📨 **Open roles & applications**: list the roles you need (e.g. "Frontend developer, 5 hrs/week"). Members apply with a short note, and the owner accepts or declines.
+- 👥 **People directory**: browse students and passouts by skill, branch, status and what they're looking for (teammates, co-founder, internship…).
+- 🤝 **Mentorship**: passouts and seniors can mark themselves "open to mentoring". Juniors send a request, and the mentor accepts or declines.
+- 💬 **Messages**: one-on-one chat with anyone from your college, with unread counts.
+- 📅 **Events**: any member can post a hackathon, workshop or meetup for their college.
 
 ---
 
@@ -57,16 +44,17 @@ Browser ──► Vercel (React) ──► Render (Express API) ──► MongoD
 ├── clarix/
 │   ├── backend/              # Express API
 │   │   ├── config/           # MongoDB connection
-│   │   ├── controllers/      # auth, roadmap, mentor logic
-│   │   ├── middleware/       # JWT protect + role authorization
-│   │   ├── models/           # User, Roadmap, MentorRequest, Event, Message
+│   │   ├── controllers/      # auth, mentor logic
+│   │   ├── middleware/       # JWT + verified-college check
+│   │   ├── utils/            # input sanitizers
+│   │   ├── models/           # User, Project, Application, MentorRequest, Event, Message
 │   │   ├── routes/           # /api/* route definitions
 │   │   └── server.js         # entry point
 │   └── frontend/             # React app (Create React App)
 │       └── src/
-│           ├── components/   # Layout, Sidebar, Toast
+│           ├── components/   # Layout, Sidebar, ProjectCard, ProfileForm, ui
 │           ├── context/      # AuthContext (session state)
-│           ├── pages/        # Landing, Login, Register, dashboards, etc.
+│           ├── pages/        # Home, Projects, People, Mentors, Messages, Events, …
 │           └── services/     # api.js: all backend calls
 └── render.yaml               # Render blueprint for the backend
 ```
@@ -75,7 +63,7 @@ Browser ──► Vercel (React) ──► Render (Express API) ──► MongoD
 
 ## Running locally
 
-**Prerequisites:** Node.js 20+, a MongoDB database (a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster works), and optionally a Google OAuth Client ID.
+**Prerequisites:** Node.js 20+, a MongoDB database (a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster works), a Google OAuth Client ID, and a college Google account to sign in with.
 
 ### 1. Clone
 
@@ -103,6 +91,7 @@ npm run dev              # starts on http://localhost:5001 with auto-reload
 | `JWT_EXPIRE` | Token lifetime, e.g. `7d` |
 | `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID (same as the frontend's) |
 | `CLIENT_URL` | Allowed frontend origin(s), comma-separated. Default `http://localhost:3000` |
+| `ALLOWED_COLLEGE_DOMAINS` | Optional. Only these college domains may sign in, e.g. `vit.edu.in,iitb.ac.in`. Empty means any Google Workspace domain |
 
 ### 3. Frontend
 
@@ -127,30 +116,31 @@ npm start                # opens http://localhost:3000
 
 ## API overview
 
-All routes are prefixed with `/api`. 🔒 = requires `Authorization: Bearer <token>`.
+All routes are prefixed with `/api` and, except `auth/google` and `health`, need `Authorization: Bearer <token>`. Every route is scoped to the signed-in user's college.
 
-| Method | Route | Access | Description |
-|---|---|---|---|
-| POST | `/auth/register` | public | Create an account (student or senior) |
-| POST | `/auth/login` | public | Email + password login |
-| POST | `/auth/google` | public | Login / sign-up with a Google ID token |
-| GET | `/auth/me` | 🔒 | Current user |
-| PUT | `/users/me` | 🔒 | Update profile / switch role |
-| GET | `/users` | 🔒 admin | List all users |
-| GET | `/roadmap` | 🔒 student | Get (or create) your roadmap |
-| PATCH | `/roadmap/task/:taskId` | 🔒 student | Toggle a task done / undone |
-| POST | `/roadmap/regenerate` | 🔒 student | Regenerate roadmap from your goal |
-| GET | `/mentors` | 🔒 | List available seniors |
-| POST | `/mentors/request` | 🔒 student | Send a mentorship request |
-| GET | `/mentors/my-requests` | 🔒 student | Your sent requests |
-| GET | `/mentors/incoming` | 🔒 senior | Requests sent to you |
-| PATCH | `/mentors/request/:id` | 🔒 senior | Accept / reject a request |
-| GET | `/events` | 🔒 | List events |
-| POST | `/events` | 🔒 admin | Create an event |
-| DELETE | `/events/:id` | 🔒 admin | Delete an event |
-| GET | `/messages/:userId` | 🔒 | Conversation with a user |
-| POST | `/messages` | 🔒 | Send a message |
-| GET | `/health` | public | Health check |
+| Method | Route | Description |
+|---|---|---|
+| POST | `/auth/google` | Sign in with a college Google ID token |
+| GET | `/auth/me` | Current user |
+| PUT | `/users/me` | Update own profile (also completes onboarding) |
+| GET | `/users?q=&status=&skill=&mentor=1` | People directory |
+| GET | `/users/:id` | A member's profile and projects |
+| GET / POST | `/projects` | List (`?q=&kind=&hiring=1&mine=1`) / create projects |
+| GET / PUT / DELETE | `/projects/:id` | View / edit / delete (owner only for edit and delete) |
+| POST | `/projects/:id/apply` | Apply to an open role |
+| GET | `/projects/applications/incoming` | Applications to my projects |
+| GET | `/projects/applications/mine` | Applications I sent |
+| PATCH / DELETE | `/projects/applications/:id` | Owner accepts or rejects / applicant withdraws |
+| GET | `/mentors` | Members open to mentoring |
+| POST | `/mentors/request` | Request mentorship |
+| GET | `/mentors/my-requests`, `/mentors/incoming` | Sent / received requests |
+| PATCH | `/mentors/request/:id` | Mentor accepts or rejects |
+| GET | `/messages` | My conversations |
+| GET | `/messages/:userId` | Conversation with a member |
+| POST | `/messages` | Send a message |
+| GET / POST | `/events` | List / post college events |
+| DELETE | `/events/:id` | Delete (poster only) |
+| GET | `/health` | Health check |
 
 ---
 
@@ -172,6 +162,6 @@ All routes are prefixed with `/api`. 🔒 = requires `Authorization: Bearer <tok
 
 ## Notes
 
-- Roadmaps are currently generated from a goal-based template. Swapping in an AI-generated roadmap is planned (`controllers/roadmapController.js`).
-- Admin accounts can't be created through sign-up. Set a user's `role` to `admin` directly in the database.
+- **Who can sign in:** Google only returns a hosted domain (`hd`) for Google Workspace accounts, so colleges whose email runs on Microsoft 365 or another provider can't sign in yet. Personal Gmail accounts are always rejected.
+- **Passouts** need a college account that still works (many colleges keep alumni addresses active).
 - Privacy policy: https://vibe-coder-zz.vercel.app/privacy

@@ -2,13 +2,13 @@
 const express = require('express');
 const router  = express.Router();
 const ctrl    = require('../controllers/mentorController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect } = require('../middleware/auth');
 
 router.use(protect);
-router.get('/',              ctrl.getSeniors);
-router.post('/request',      authorize('student'), ctrl.sendRequest);
-router.get('/my-requests',   authorize('student'), ctrl.myRequests);
-router.get('/incoming',      authorize('senior'),  ctrl.incomingRequests);
-router.patch('/request/:id', authorize('senior'),  ctrl.updateRequest);
+router.get('/',               ctrl.getMentors);
+router.post('/request',       ctrl.sendRequest);
+router.get('/my-requests',    ctrl.myRequests);
+router.get('/incoming',       ctrl.incomingRequests);
+router.patch('/request/:id',  ctrl.updateRequest);
 
 module.exports = router;

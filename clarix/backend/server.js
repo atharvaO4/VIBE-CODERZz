@@ -29,7 +29,7 @@ app.use(express.json());
 // ── Routes ──────────────────────────────
 app.use('/api/auth',     require('./routes/authRoutes'));
 app.use('/api/users',    require('./routes/userRoutes'));
-app.use('/api/roadmap',  require('./routes/roadmapRoutes'));
+app.use('/api/projects', require('./routes/projectRoutes'));
 app.use('/api/mentors',  require('./routes/mentorRoutes'));
 app.use('/api/events',   require('./routes/eventRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));

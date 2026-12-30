@@ -7,6 +7,9 @@ const EventSchema = new mongoose.Schema({
   type:      { type: String, enum: ['Workshop','Hackathon','Masterclass','Bootcamp','Event'], default: 'Event' },
   date:      { type: Date, required: true },
   postedBy:  { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  college:   { type: String, lowercase: true, index: true },
+  location:  { type: String, default: '' },   // "Main auditorium" / "Online"
+  link:      { type: String, default: '' },   // registration / meeting link
   createdAt: { type: Date, default: Date.now }
 });
 

@@ -1,119 +1,62 @@
-// src/pages/LoginPage.jsx
+// src/pages/LoginPage.jsx — college Google account only
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
+import { errMsg } from '../services/api';
 
 const LoginPage = () => {
-  const { login, googleLogin } = useAuth();
-  const navigate  = useNavigate();
-  const [form,    setForm]    = useState({ email:'', password:'' });
-  const [error,   setError]   = useState('');
-  const [loading, setLoading] = useState(false);
-  const [showEmail, setShowEmail] = useState(false);
-
-  const afterLogin = (user) => {
-    const redirects = { student:'/student/dashboard', senior:'/senior/dashboard', admin:'/admin/dashboard' };
-    navigate(redirects[user.role] || '/');
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const user = await login(form.email, form.password);
-      afterLogin(user);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { googleLogin } = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [error, setError] = useState(params.get('expired') ? 'Your session ended. Please sign in again.' : '');
+  const [busy, setBusy] = useState(false);
 
   const handleGoogleSuccess = async (response) => {
     setError('');
+    setBusy(true);
     try {
       const user = await googleLogin(response.credential);
-      afterLogin(user);
+      navigate(user.onboarded ? '/home' : '/onboarding');
     } catch (err) {
-      setError(err.response?.data?.message || 'Google sign-in failed. Please try again.');
+      setError(errMsg(err, 'Google sign-in failed. Please try again.'));
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#0a0a0f' }}>
-      <div style={{ width:'100%', maxWidth:'400px', padding:'32px', background:'#12121a', borderRadius:'20px', border:'1px solid #2a2a3e' }}>
-        <h2 style={{ fontFamily:'Syne,sans-serif', color:'#e8e8f0', marginBottom:'8px' }}>Welcome back</h2>
-        <p style={{ color:'#7a7a9a', fontSize:'14px', marginBottom:'24px' }}>Sign in to CLARIX</p>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0f', padding: '20px' }}>
+      <div style={{ width: '100%', maxWidth: '420px', padding: '32px', background: '#12121a', borderRadius: '20px', border: '1px solid #2a2a3e' }}>
+        <Link to="/" className="logo" style={{ color: 'var(--text)', textDecoration: 'none' }}>CLA<span>RIX</span></Link>
+        <h2 style={{ color: '#e8e8f0', margin: '20px 0 8px' }}>Sign in with your college account</h2>
+        <p style={{ color: '#7a7a9a', fontSize: '14px', marginBottom: '24px', lineHeight: 1.5 }}>
+          CLARIX is only for verified students and passouts. Use your college Google account
+          (e.g. <b style={{ color: '#c8c8d8' }}>name@yourcollege.edu.in</b>) to join your college's community.
+        </p>
 
-        {error && (
-          <div style={{ background:'rgba(255,107,107,.15)', border:'1px solid rgba(255,107,107,.3)', color:'#ff6b6b', padding:'10px 14px', borderRadius:'10px', marginBottom:'16px', fontSize:'14px' }}>
-            {error}
-          </div>
-        )}
+        {error && <div className="alert alert-error">{error}</div>}
 
-        {/* Default: Google sign-in */}
-        <div style={{ display:'flex', justifyContent:'center', marginBottom:'16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', opacity: busy ? .5 : 1 }}>
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={() => setError('Google sign-in failed. Please try again.')}
             theme="filled_black"
             size="large"
-            width="336"
+            width="356"
+            text="continue_with"
           />
         </div>
+        {busy && <p className="muted small" style={{ textAlign: 'center' }}>Verifying your college account…</p>}
 
-        <div style={{ display:'flex', alignItems:'center', gap:'12px', margin:'16px 0' }}>
-          <div style={{ flex:1, height:'1px', background:'#2a2a3e' }} />
-          <span style={{ color:'#7a7a9a', fontSize:'12px', textTransform:'uppercase', letterSpacing:'.06em' }}>or</span>
-          <div style={{ flex:1, height:'1px', background:'#2a2a3e' }} />
+        <div style={{ background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: '12px', padding: '14px', marginTop: '16px', fontSize: '13px', color: 'var(--muted)', lineHeight: 1.6 }}>
+          <b style={{ color: 'var(--text)' }}>Why a college account?</b><br />
+          It proves you're really from your college, so everyone you see on CLARIX is from your campus.
+          Personal Gmail accounts can't be used.
         </div>
 
-        {showEmail ? (
-          <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom:'16px' }}>
-              <label style={{ display:'block', fontSize:'12px', color:'#7a7a9a', marginBottom:'6px', fontWeight:600, textTransform:'uppercase', letterSpacing:'.06em' }}>Email</label>
-              <input
-                type="email" required value={form.email}
-                onChange={e => setForm({...form, email: e.target.value})}
-                style={{ width:'100%', padding:'10px 14px', borderRadius:'10px', background:'#1a1a26', border:'1px solid #2a2a3e', color:'#e8e8f0', fontSize:'14px', outline:'none', boxSizing:'border-box' }}
-                placeholder="you@university.edu"
-              />
-            </div>
-            <div style={{ marginBottom:'20px' }}>
-              <label style={{ display:'block', fontSize:'12px', color:'#7a7a9a', marginBottom:'6px', fontWeight:600, textTransform:'uppercase', letterSpacing:'.06em' }}>Password</label>
-              <input
-                type="password" required value={form.password}
-                onChange={e => setForm({...form, password: e.target.value})}
-                style={{ width:'100%', padding:'10px 14px', borderRadius:'10px', background:'#1a1a26', border:'1px solid #2a2a3e', color:'#e8e8f0', fontSize:'14px', outline:'none', boxSizing:'border-box' }}
-                placeholder="••••••••"
-              />
-            </div>
-            <button
-              type="submit" disabled={loading}
-              style={{ width:'100%', padding:'12px', background:'#6c63ff', color:'#fff', border:'none', borderRadius:'10px', fontFamily:'Syne,sans-serif', fontWeight:600, fontSize:'15px', cursor:'pointer' }}
-            >
-              {loading ? 'Signing in...' : 'Log In'}
-            </button>
-            <button
-              type="button" onClick={() => setShowEmail(false)}
-              style={{ width:'100%', marginTop:'12px', padding:'10px', background:'transparent', color:'#7a7a9a', border:'none', fontSize:'13px', cursor:'pointer' }}
-            >
-              ← Back to Google sign-in
-            </button>
-          </form>
-        ) : (
-          <button
-            onClick={() => setShowEmail(true)}
-            style={{ width:'100%', padding:'12px', background:'transparent', color:'#e8e8f0', border:'1px solid #2a2a3e', borderRadius:'10px', fontFamily:'Syne,sans-serif', fontWeight:600, fontSize:'15px', cursor:'pointer' }}
-          >
-            Log in with email &amp; password
-          </button>
-        )}
-
-        <p style={{ textAlign:'center', marginTop:'16px', fontSize:'13px', color:'#7a7a9a' }}>
-          No account? <Link to="/register" style={{ color:'#6c63ff' }}>Sign up</Link>
+        <p style={{ textAlign: 'center', marginTop: '16px', fontSize: '12px', color: '#7a7a9a' }}>
+          By continuing you agree to our <Link to="/privacy" style={{ color: '#6c63ff' }}>privacy policy</Link>.
         </p>
       </div>
     </div>
