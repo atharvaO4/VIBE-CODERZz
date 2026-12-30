@@ -17,6 +17,7 @@ import AdminDashboard    from './pages/admin/Dashboard';
 import EventsPage        from './pages/Events';
 import MessagesPage      from './pages/Messages';
 import ProfilePage       from './pages/Profile';
+import PrivacyPage       from './pages/Privacy';
 
 // Protected route wrapper (auth check + role check + app shell)
 const ProtectedRoute = ({ children, roles }) => {
@@ -35,6 +36,7 @@ const App = () => (
         <Route path="/"         element={<Landing />} />
         <Route path="/login"    element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/privacy"  element={<PrivacyPage />} />
 
         {/* Student Routes */}
         <Route path="/student/dashboard" element={
